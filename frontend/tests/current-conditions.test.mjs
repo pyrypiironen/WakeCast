@@ -968,11 +968,18 @@ test("Current availability accepts the latest completed rainfall hour despite ne
   );
 });
 
-test("weather warnings retain their threshold while rainfall gets a fifteen-minute reporting tolerance", async () => {
+test("measured rainfall warns after one hour and clears with a newer measurement", async () => {
   const input = props();
   const sampleTime = Date.parse(
     input.data.observations.data.observations[0].timestamp,
   );
+
+  // Supply the rain endpoint needed after the clock reaches 20:00.
+  const endpoint = input.data.forecasts.data.forecasts[1];
+  input.data.forecasts.data.forecasts.push({
+    ...endpoint,
+    timestamp: "2026-10-19T21:00:00+03:00",
+  });
 
   const noticesFor = (key) => {
     const label = translations.en.currentConditions[key];
@@ -982,6 +989,7 @@ test("weather warnings retain their threshold while rainfall gets a fifteen-minu
     ].filter((notice) => notice.textContent.startsWith(`${label}:`));
   };
 
+  // Exactly one hour old is still within the existing threshold.
   await render({
     ...input,
     nowMs: sampleTime + 60 * 60_000,
@@ -990,29 +998,11 @@ test("weather warnings retain their threshold while rainfall gets a fifteen-minu
   assert.equal(noticesFor("temperature").length, 0);
   assert.equal(noticesFor("rain").length, 0);
 
-  // Weather becomes stale after one hour; rainfall is still within tolerance.
-  await render({
-    ...input,
-    nowMs: sampleTime + 60 * 60_000 + 1,
-  });
-
-  assert.equal(noticesFor("temperature").length, 1);
-  assert.equal(noticesFor("rain").length, 0);
-
-  // Exactly fifteen minutes after the next hour: still within tolerance.
-  await render({
-    ...input,
-    nowMs: sampleTime + 75 * 60_000,
-  });
-
-  assert.equal(noticesFor("rain").length, 0);
-  assert.equal(observedValue("rain"), "0.4 mm");
-
-  // Beyond the tolerance: warn, but preserve the actual reading and interval.
-  const nowMs = sampleTime + 75 * 60_000 + 1;
+  const nowMs = sampleTime + 60 * 60_000 + 1;
 
   await render({ ...input, nowMs });
 
+  assert.equal(noticesFor("temperature").length, 1);
   assert.equal(noticesFor("rain").length, 1);
   assert.ok(
     noticesFor("rain")[0].textContent.includes("18:00–19:00"),
@@ -1022,8 +1012,8 @@ test("weather warnings retain their threshold while rainfall gets a fifteen-minu
   );
   assert.equal(observedValue("rain"), "0.4 mm");
 
-  // The next completed interval arrives and clears the rainfall warning.
-  const refreshed = fixture();
+  // A new actual measurement clears the warning; zero is valid.
+  const refreshed = structuredClone(input.data);
   refreshed.observations.data.observations.push({
     ...refreshed.observations.data.observations[0],
     timestamp: new Date(sampleTime + 60 * 60_000).toISOString(),
@@ -1173,9 +1163,12 @@ test("availability follows the current forecast hour and clears when that hour a
     document.querySelector("thead time").textContent,
     "19:00–20:00",
   );
-  assert.equal(
-    document.querySelector("[data-current-availability]"),
-    null,
+   // The 19:00 weather point exists, but rain needs the 20:00 endpoint.
+  assert.deepEqual(
+    [
+      ...document.querySelectorAll("[data-current-availability] li"),
+    ].map((notice) => notice.textContent),
+    ["Rain amount: Forecast value unavailable."],
   );
 
   const nowMs = Date.parse("2026-10-19T20:00:00+03:00");
@@ -1198,6 +1191,13 @@ test("availability follows the current forecast hour and clears when that hour a
   const refreshed = fixture();
   refreshed.forecasts.data.fetched_at =
     "2026-10-19T20:00:00+03:00";
+
+  // Rain for 20:00–21:00 needs the point timestamped 21:00.
+  refreshed.forecasts.data.forecasts.push({
+    ...refreshed.forecasts.data.forecasts[1],
+    timestamp: "2026-10-19T21:00:00+03:00",
+    precipitation: 0,
+  });
 
   await render({ ...input, nowMs, data: refreshed });
 
@@ -1299,4 +1299,85 @@ test("rain forecast uses the interval endpoint and retains its own source", asyn
     assert.equal(forecastValue("rain"), "—");
     assert.equal(forecastValue("temperature"), "9 °C");
   }
+});
+
+test("rain forecast warnings cover missing endpoints and values, then clear with zero", async () => {
+  for (const locale of ["en", "fi"]) {
+    for (const missingEndpoint of [false, true]) {
+      const input = props(locale);
+
+      if (missingEndpoint) {
+        input.data.forecasts.data.forecasts.pop();
+      } else {
+        input.data.forecasts.data.forecasts[1].precipitation = null;
+      }
+
+      await render(input);
+
+      const disclosure = document.querySelector(
+        "[data-current-availability]",
+      );
+
+      assert.ok(disclosure);
+      assert.equal(disclosure.open, false);
+      assert.deepEqual(
+        [...disclosure.querySelectorAll("li")]
+          .map((notice) => notice.textContent),
+        [
+          locale === "fi"
+            ? "Sademäärä: Ennustearvoa ei ole saatavilla."
+            : "Rain amount: Forecast value unavailable.",
+        ],
+      );
+      assert.equal(forecastValue("rain"), "—");
+
+      // The fixture supplies a valid zero at the required endpoint.
+      await render({ ...input, data: fixture() });
+
+      assert.equal(forecastValue("rain"), "0 mm");
+      assert.equal(
+        document.querySelector("[data-current-availability]"),
+        null,
+      );
+    }
+  }
+});
+
+test("stale rain forecast remains visible and produces one snapshot warning", async () => {
+  const input = props();
+  const fetchedAt = Date.parse(input.data.forecasts.data.fetched_at);
+
+  // Keep only the rain endpoint. Other current-hour weather is unavailable.
+  input.data.forecasts.data.forecasts =
+    input.data.forecasts.data.forecasts.slice(1);
+  input.data.forecasts.data.forecasts[0].precipitation = 0.6;
+
+  const delayNotices = () => [
+    ...document.querySelectorAll("[data-current-availability] li"),
+  ].filter((notice) =>
+    notice.textContent.startsWith("Forecast updates are delayed."),
+  );
+
+  await render({
+    ...input,
+    nowMs: fetchedAt + 30 * 60_000,
+  });
+
+  assert.equal(delayNotices().length, 0);
+  assert.equal(forecastValue("rain"), "0.6 mm");
+
+  const nowMs = fetchedAt + 30 * 60_000 + 1;
+
+  await render({ ...input, nowMs });
+
+  assert.equal(delayNotices().length, 1);
+  assert.equal(forecastValue("rain"), "0.6 mm");
+
+  const refreshed = structuredClone(input.data);
+  refreshed.forecasts.data.fetched_at = new Date(nowMs).toISOString();
+
+  await render({ ...input, nowMs, data: refreshed });
+
+  assert.equal(delayNotices().length, 0);
+  assert.equal(forecastValue("rain"), "0.6 mm");
 });

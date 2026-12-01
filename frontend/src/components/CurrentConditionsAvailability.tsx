@@ -55,7 +55,6 @@ const messages = {
 
 export default function CurrentConditionsAvailability({
   current,
-  nowMs,
   timeZone,
   locale,
 }: Props) {
@@ -104,19 +103,12 @@ export default function CurrentConditionsAvailability({
     observationNotice(labels[key], current[key]);
 }
 
-// Rain describes a completed interval. Newer observations of other
-// measurements do not establish that a newer rainfall interval is due.
-// Allow 15 minutes for the next hourly rainfall measurement to arrive.
-const rainReportingToleranceMs = 15 * 60_000;
-const rainIntervalEnd = current.rain.interval?.end;
-
-  observationNotice(labels.rain, {
-  ...current.rain,
-  olderSample: false,
-  stale:
-    rainIntervalEnd !== undefined &&
-    nowMs - rainIntervalEnd > 3_600_000 + rainReportingToleranceMs,
-  });
+    // Use the existing one-hour measurement freshness threshold.
+    // Newer readings of other variables do not prove rainfall is missing.
+    observationNotice(labels.rain, {
+      ...current.rain,
+      olderSample: false,
+    });
   }
 
   if (current.water.status === "error") {
@@ -127,32 +119,41 @@ const rainIntervalEnd = current.rain.interval?.end;
     observationNotice(labels.water, current.water);
   }
 
-  if (current.probability.status === "error") {
+    if (current.probability.status === "error") {
     notices.push(t.forecastError);
-  } else if (
-    current.probability.status === "unavailable" ||
-    !current.forecast
-  ) {
+  } else if (current.probability.status === "unavailable") {
     notices.push(t.forecastUnavailable);
   } else {
-    const forecastFields = [
-      ["temperature", current.forecast.temperature],
-      ["wind", current.forecast.wind_speed],
-      ["gust", current.forecast.wind_gust],
-      ["cloud", current.forecast.cloudiness],
-      ["probability", current.probability.value],
-    ] as const;
+    if (!current.forecast) {
+      // One general notice covers the missing current-hour weather forecast.
+      notices.push(t.forecastUnavailable);
+    } else {
+      const forecastFields = [
+        ["temperature", current.forecast.temperature],
+        ["wind", current.forecast.wind_speed],
+        ["gust", current.forecast.wind_gust],
+        ["cloud", current.forecast.cloudiness],
+        ["rain", current.rainForecast.value],
+        ["probability", current.probability.value],
+      ] as const;
 
-    for (const [key, value] of forecastFields) {
-      if (value == null || !Number.isFinite(value)) {
-        notices.push(`${labels[key]}: ${t.forecastMissing}`);
+      for (const [key, value] of forecastFields) {
+        if (value == null || !Number.isFinite(value)) {
+          notices.push(`${labels[key]}: ${t.forecastMissing}`);
+        }
       }
     }
 
-    // This freshness flag describes the forecast snapshot, not just probability.
-    if (current.probability.stale) {
-      const retrieved = current.probability.fetchedAt
-        ? ` ${t.retrieved}: ${timestamp(current.probability.fetchedAt)}.`
+    // Both readings belong to the same forecast snapshot.
+    // Show one freshness warning, including when only rain is available.
+    const staleForecast = [
+      current.probability,
+      current.rainForecast,
+    ].find((reading) => reading.stale);
+
+    if (staleForecast) {
+      const retrieved = staleForecast.fetchedAt
+        ? ` ${t.retrieved}: ${timestamp(staleForecast.fetchedAt)}.`
         : "";
 
       notices.push(`${t.forecastDelayed}${retrieved}`);
