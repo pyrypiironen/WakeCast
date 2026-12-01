@@ -182,11 +182,7 @@ export default function CurrentConditions({ data, nowMs, locale, timeZone, refre
                   const observationValue =
                     key === "probability" ? null : reading.value;
 
-                 const label = `${t[key]}${
-                    key !== "probability" && reading.interval
-                      ? ` ${formatCurrentInterval(reading.interval, timeZone, locale)}`
-                      : ""
-                  }`;
+                  const label = t[key];
                   const showWaterAsterisk =
                     key === "water" && reading.value !== null;
                   const forecastValue =
@@ -198,14 +194,19 @@ export default function CurrentConditions({ data, nowMs, locale, timeZone, refre
                           ? current.forecast?.wind_gust ?? null
                           : key === "cloud"
                             ? current.forecast?.cloudiness ?? null
-                            : key === "probability"
-                              ? current.probability.value
-                              : null;
+                            : key === "rain"
+                              ? current.rainForecast.value
+                              : key === "probability"
+                                ? current.probability.value
+                                : null;
 
-                  const forecastProvenance = description({
-                    ...current.probability,
-                    value: forecastValue,
-                  });
+                  const forecastProvenance =
+                    key === "rain"
+                      ? description(current.rainForecast)
+                      : description({
+                          ...current.probability,
+                          value: forecastValue,
+                        });
 
                   return (
                     <tr key={key} data-detailed-condition={key}>
@@ -239,17 +240,18 @@ export default function CurrentConditions({ data, nowMs, locale, timeZone, refre
 
                       <td
                         title={
-                          key === "water" || key === "rain"
+                          key === "water"
                             ? undefined
                             : forecastProvenance
                         }
                       >
                         <span className={styles.measurementValue}>
-                          {key === "water" || key === "rain"
+                          {key === "water"
                             ? null
                             : format(forecastValue, locale)}
                         </span>
-                          {key !== "water" && key !== "rain" && (
+
+                        {key !== "water" && (
                           <span className={styles.srOnly}>
                             {" — "}{forecastProvenance}
                           </span>

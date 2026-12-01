@@ -115,8 +115,46 @@ export function prepareCurrentConditions(data: DailyWeatherData, now: Date, time
       stale: nowMs - Date.parse(data.forecasts.data.fetched_at) > 30 * 60_000,
     };
   }
-  return {
-    temperature: measured("temperature"), water, wind: measured("wind_speed"), gust: measured("wind_gust"),
-    cloud: measured("cloudiness"), rain: measured("precipitation"), probability, forecast,
+    // Both supported providers label one-hour precipitation by its end time.
+  // For 19:00–20:00, use the precipitation point timestamped 20:00.
+  let rainForecast: CurrentReading = {
+    ...missing(data.forecasts.status, "forecast"),
+    interval: hour,
+  };
+
+  if (data.forecasts.status === "ok") {
+    const payload = data.forecasts.data;
+    const point = payload.forecasts.find(
+      (candidate) =>
+        Date.parse(candidate.timestamp) === hour.end &&
+        (candidate.source === "fmi_edited" ||
+          candidate.source === "ecmwf"),
+    );
+
+    if (point) {
+      rainForecast = {
+        ...rainForecast,
+        value:
+          finite(point.precipitation) && point.precipitation >= 0
+            ? point.precipitation
+            : null,
+        timestamp: point.timestamp,
+        fetchedAt: payload.fetched_at,
+        source: point.source,
+        location: payload.forecast_location,
+        stale: nowMs - Date.parse(payload.fetched_at) > 30 * 60_000,
+      };
+    }
+  }
+    return {
+    temperature: measured("temperature"),
+    water,
+    wind: measured("wind_speed"),
+    gust: measured("wind_gust"),
+    cloud: measured("cloudiness"),
+    rain: measured("precipitation"),
+    rainForecast,
+    probability,
+    forecast,
   };
 }

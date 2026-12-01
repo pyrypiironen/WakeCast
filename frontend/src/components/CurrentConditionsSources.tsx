@@ -8,6 +8,7 @@ import {
 } from "@/lib/date";
 import {
   formatCurrentConditionsTime as formatLocalTime,
+  formatCurrentConditionsInterval,
 } from "@/lib/current-conditions-time";
 import { translations, type Locale } from "@/lib/i18n";
 import { sourceNames } from "./DailyWeatherAvailability";
@@ -138,6 +139,16 @@ export default function CurrentConditionsSources({
             </div>
           ))
         )}
+        {current.rain.value !== null && current.rain.interval && (
+          <p className={styles.sourceMeta} data-rain-interval="">
+            {t.rain}:{" "}
+            {formatCurrentConditionsInterval(
+              current.rain.interval,
+              timeZone,
+              locale,
+            )}
+          </p>
+        )}
       </div>
 
       <div className={styles.sourceSection} data-source-fields="water">
@@ -157,7 +168,7 @@ export default function CurrentConditionsSources({
         )}
       </div>
 
-      <div className={styles.sourceSection} data-source-fields="forecast">
+          <div className={styles.sourceSection} data-source-fields="forecast">
         <strong>{t.forecastForNow}</strong>
 
         {current.forecast ? (
@@ -168,6 +179,7 @@ export default function CurrentConditionsSources({
               {t.forecastLocation}:{" "}
               {current.probability.location || t.unavailable}
             </p>
+
             <p className={styles.sourceMeta}>
               {t.retrieved}:{" "}
               {current.probability.fetchedAt ? (
@@ -181,6 +193,53 @@ export default function CurrentConditionsSources({
                 t.unavailable
               )}
             </p>
+          </>
+        ) : (
+          <p>{t.unavailable}</p>
+        )}
+      </div>
+
+      <div
+        className={styles.sourceSection}
+        data-source-fields="rain-forecast"
+      >
+        <strong>{t.rain} — {t.forecast}</strong>
+
+        {current.rainForecast.timestamp &&
+        current.rainForecast.interval ? (
+          <>
+            <p>
+              {provider(current.rainForecast.source)}
+              {" — "}
+              {t.forecastLocation}:{" "}
+              {current.rainForecast.location || t.unavailable}
+            </p>
+
+            <p
+              className={styles.sourceMeta}
+              data-rain-forecast-interval=""
+            >
+              {formatCurrentConditionsInterval(
+                current.rainForecast.interval,
+                timeZone,
+                locale,
+              )}
+            </p>
+
+            <p className={styles.sourceMeta}>
+              {t.retrieved}:{" "}
+              {current.rainForecast.fetchedAt ? (
+                <time dateTime={current.rainForecast.fetchedAt}>
+                  {displayTimestamp(current.rainForecast.fetchedAt)}
+                </time>
+              ) : (
+                t.unavailable
+              )}
+            </p>
+
+            {current.rainForecast.value === null && (
+              <p>{t.unavailable}</p>
+            )}
           </>
         ) : (
           <p>{t.unavailable}</p>

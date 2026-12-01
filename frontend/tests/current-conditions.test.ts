@@ -130,3 +130,76 @@ test("both repeated autumn forecast hours are distinct and labelled with offsets
   assert.equal(second.value, 60);
   assert.match(formatCurrentInterval(second.interval!, zone, "en"), /GMT\+2/);
 });
+
+test("rain forecast preserves zeroes, missing data and snapshot freshness", () => {
+  const data = fixture();
+  const endpoint = data.forecasts.data.forecasts[1];
+
+  let result = select(data).rainForecast;
+  assert.equal(result.value, 0);
+  assert.equal(result.kind, "forecast");
+  assert.equal(result.timestamp, endpoint.timestamp);
+  assert.equal(result.fetchedAt, data.forecasts.data.fetched_at);
+  assert.equal(result.stale, false);
+  assert.equal(
+    formatCurrentInterval(result.interval!, zone, "en"),
+    "19:00–20:00",
+  );
+
+  for (const invalid of [-1, Number.NaN, Number.POSITIVE_INFINITY]) {
+    endpoint.precipitation = invalid;
+    assert.equal(select(data).rainForecast.value, null);
+  }
+
+  endpoint.precipitation = 0.6;
+
+  assert.equal(
+    select(data, "2026-10-19T19:37:00+03:00").rainForecast.stale,
+    false,
+  );
+  result = select(data, "2026-10-19T19:37:00.001+03:00").rainForecast;
+  assert.equal(result.stale, true);
+  assert.equal(result.value, 0.6);
+
+  // At 20:00, the required endpoint advances to 21:00.
+  assert.equal(
+    select(data, "2026-10-19T20:00:00+03:00").rainForecast.value,
+    null,
+  );
+});
+
+test("rain forecast selects the correct endpoint at midnight and DST boundaries", () => {
+  const sources = ["fmi_edited", "ecmwf"] as const;
+
+  const timestamps = [
+    "2026-10-19T23:30:00+03:00",
+    "2026-03-29T02:30:00+02:00",
+    "2026-10-25T03:30:00+03:00",
+    "2026-10-25T03:30:00+02:00",
+  ];
+
+  for (const now of timestamps) {
+    for (const source of sources) {
+      const data = fixture();
+      const hour = currentForecastHour(new Date(now), zone);
+
+      data.forecasts.data.forecasts = [
+        forecast(new Date(hour.start).toISOString(), {
+          precipitation: 9,
+          source: source,
+        }),
+        forecast(new Date(hour.end).toISOString(), {
+          precipitation: 0.7,
+          source: source,
+        }),
+      ];
+
+      const result = select(data, now).rainForecast;
+
+      assert.equal(result.value, 0.7);
+      assert.equal(result.source, source);
+      assert.equal(Date.parse(result.timestamp!), hour.end);
+      assert.deepEqual(result.interval, hour);
+    }
+  }
+});

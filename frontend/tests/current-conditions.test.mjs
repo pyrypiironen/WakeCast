@@ -103,9 +103,14 @@ test("Detailed is the only view and displays seven ordered bilingual rows", asyn
     assert.equal(forecastValue("probability"), "20 %");
 
     assert.ok(
-      row("rain").querySelector("th").textContent.includes(
-        `${t.rain} 18:00–19:00`,
-      ),
+      row("rain").querySelector("th").textContent.includes(t.rain),
+    );
+    assert.ok(
+      !row("rain").querySelector("th").textContent.includes("18:00–19:00"),
+    );
+    assert.ok(
+      document.querySelector("[data-rain-interval]")
+        .textContent.includes("18:00–19:00"),
     );
 
     const probabilityHeading = row("probability").querySelector("th");
@@ -541,15 +546,15 @@ test("Detailed separates rain intervals and probability, preserving zeroes and m
         .querySelector("span").textContent;
 
     assert.ok(
-      row("rain").querySelector("th").textContent.includes(
-        `${t.rain} 18:00–19:00`,
-      ),
+      row("rain").querySelector("th").textContent.includes(t.rain),
     );
-    assert.equal(
-      cellValue("rain", 0),
-      locale === "fi" ? "0,4 mm" : "0.4 mm",
+    assert.ok(
+      !row("rain").querySelector("th").textContent.includes("18:00–19:00"),
     );
-    assert.equal(cellValue("rain", 1), "");
+    assert.ok(
+      document.querySelector("[data-rain-interval]")
+        .textContent.includes("18:00–19:00"),
+    );
 
     assert.ok(
       row("probability").querySelector("th").textContent.includes(
@@ -568,7 +573,8 @@ test("Detailed separates rain intervals and probability, preserving zeroes and m
     await render({ ...input, data: { ...input.data } });
 
     assert.ok(
-      row("rain").querySelector("th").textContent.includes("18:10–19:10"),
+      document.querySelector("[data-rain-interval]")
+        .textContent.includes("18:10–19:10"),
     );
     assert.equal(cellValue("rain", 0), "0 mm");
     assert.equal(cellValue("probability", 1), "0 %");
@@ -580,8 +586,9 @@ test("Detailed separates rain intervals and probability, preserving zeroes and m
 
     assert.equal(cellValue("rain", 0), "—");
     assert.equal(cellValue("probability", 1), "—");
-    assert.ok(
-      !row("rain").querySelector("th").textContent.includes("18:10–19:10"),
+    assert.equal(
+      document.querySelector("[data-rain-interval]"),
+      null,
     );
 
   }
@@ -955,10 +962,9 @@ test("Current availability accepts the latest completed rainfall hour despite ne
     document.querySelector("[data-current-availability]"),
     null,
   );
-  assert.ok(
-    document.querySelector(
-      '[data-detailed-condition="rain"] th',
-    ).textContent.includes("18:00–19:00"),
+    assert.ok(
+    document.querySelector("[data-rain-interval]")
+      .textContent.includes("18:00–19:00"),
   );
 });
 
@@ -1030,9 +1036,8 @@ test("weather warnings retain their threshold while rainfall gets a fifteen-minu
   assert.equal(noticesFor("rain").length, 0);
   assert.equal(observedValue("rain"), "0 mm");
   assert.ok(
-    document.querySelector(
-      '[data-detailed-condition="rain"] th',
-    ).textContent.includes("19:00–20:00"),
+    document.querySelector("[data-rain-interval]")
+      .textContent.includes("19:00–20:00"),
   );
 });
 
@@ -1253,4 +1258,45 @@ test("new weather measurements clear missing-value warnings and update the obser
     sources,
   );
   assert.equal(sources.open, true);
+});
+
+test("rain forecast uses the interval endpoint and retains its own source", async () => {
+  for (const locale of ["en", "fi"]) {
+    const input = props(locale);
+    const points = input.data.forecasts.data.forecasts;
+
+    points[0].precipitation = 9;
+    points[1].precipitation = 0.6;
+    points[1].source = "ecmwf";
+
+    await render(input);
+
+    assert.equal(
+      forecastValue("rain"),
+      locale === "fi" ? "0,6 mm" : "0.6 mm",
+    );
+    assert.equal(
+      observedValue("rain"),
+      locale === "fi" ? "0,4 mm" : "0.4 mm",
+    );
+    assert.equal(forecastValue("probability"), "20 %");
+
+    const sources = document.querySelector(
+      '[data-source-fields="rain-forecast"]',
+    );
+
+    assert.ok(sources.textContent.includes("ECMWF"));
+    assert.equal(
+      sources.querySelector("[data-rain-forecast-interval]").textContent,
+      "19:00–20:00",
+    );
+
+    // Removing the endpoint must not reuse the previous hour's rain amount.
+    input.data.forecasts.data.forecasts = [points[0]];
+
+    await render({ ...input, data: { ...input.data } });
+
+    assert.equal(forecastValue("rain"), "—");
+    assert.equal(forecastValue("temperature"), "9 °C");
+  }
 });
