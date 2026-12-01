@@ -962,7 +962,7 @@ test("Current availability accepts the latest completed rainfall hour despite ne
   );
 });
 
-test("weather and rainfall warnings appear only after the one-hour threshold", async () => {
+test("weather warnings retain their threshold while rainfall gets a fifteen-minute reporting tolerance", async () => {
   const input = props();
   const sampleTime = Date.parse(
     input.data.observations.data.observations[0].timestamp,
@@ -984,21 +984,55 @@ test("weather and rainfall warnings appear only after the one-hour threshold", a
   assert.equal(noticesFor("temperature").length, 0);
   assert.equal(noticesFor("rain").length, 0);
 
+  // Weather becomes stale after one hour; rainfall is still within tolerance.
   await render({
     ...input,
     nowMs: sampleTime + 60 * 60_000 + 1,
   });
 
   assert.equal(noticesFor("temperature").length, 1);
-  assert.ok(
-    noticesFor("temperature")[0].textContent.includes(
-      "Updates are delayed.",
-    ),
-  );
+  assert.equal(noticesFor("rain").length, 0);
+
+  // Exactly fifteen minutes after the next hour: still within tolerance.
+  await render({
+    ...input,
+    nowMs: sampleTime + 75 * 60_000,
+  });
+
+  assert.equal(noticesFor("rain").length, 0);
+  assert.equal(observedValue("rain"), "0.4 mm");
+
+  // Beyond the tolerance: warn, but preserve the actual reading and interval.
+  const nowMs = sampleTime + 75 * 60_000 + 1;
+
+  await render({ ...input, nowMs });
 
   assert.equal(noticesFor("rain").length, 1);
   assert.ok(
     noticesFor("rain")[0].textContent.includes("18:00–19:00"),
+  );
+  assert.ok(
+    noticesFor("rain")[0].textContent.includes("Updates are delayed."),
+  );
+  assert.equal(observedValue("rain"), "0.4 mm");
+
+  // The next completed interval arrives and clears the rainfall warning.
+  const refreshed = fixture();
+  refreshed.observations.data.observations.push({
+    ...refreshed.observations.data.observations[0],
+    timestamp: new Date(sampleTime + 60 * 60_000).toISOString(),
+    fetched_at: new Date(nowMs).toISOString(),
+    precipitation: 0,
+  });
+
+  await render({ ...input, nowMs, data: refreshed });
+
+  assert.equal(noticesFor("rain").length, 0);
+  assert.equal(observedValue("rain"), "0 mm");
+  assert.ok(
+    document.querySelector(
+      '[data-detailed-condition="rain"] th',
+    ).textContent.includes("19:00–20:00"),
   );
 });
 

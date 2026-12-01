@@ -101,3 +101,27 @@ export function formatLocalTime(
     timeZoneName: "shortOffset",
   }).format(parseTimestamp(value));
 }
+
+/** Compact availability timestamp in the park's timezone. */
+export function formatAvailabilityTimestamp(
+  value: string | Date,
+  timeZone: string,
+  locale: Locale = "en",
+): string {
+  const parts = new Intl.DateTimeFormat(
+    locale === "fi" ? "fi-FI" : "en-GB",
+    {
+      timeZone,
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    },
+  ).formatToParts(parseTimestamp(value));
+
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((item) => item.type === type)!.value;
+
+  return `${part("day")} ${part("month")} · ${part("hour")}:${part("minute")}`;
+}

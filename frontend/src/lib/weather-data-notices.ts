@@ -1,4 +1,4 @@
-import { localDayRange } from "./date";
+import { formatAvailabilityTimestamp, localDayRange } from "./date";
 import type { DailyWeatherData } from "./daily-weather";
 import type { Locale } from "./i18n";
 
@@ -34,15 +34,6 @@ export function measurementNotices({
 
   const clock = new Intl.DateTimeFormat(fi ? "fi-FI" : "en-GB", {
     timeZone,
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  });
-
-  const datedClock = new Intl.DateTimeFormat(fi ? "fi-FI" : "en-GB", {
-    timeZone,
-    day: "numeric",
-    month: "numeric",
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
@@ -194,7 +185,11 @@ export function measurementNotices({
         );
 
       if (Number.isFinite(latest) && referenceMs - latest > WEATHER_DELAY_MS) {
-        const timestamp = datedClock.format(latest);
+        const timestamp = formatAvailabilityTimestamp(
+          new Date(latest),
+          timeZone,
+          locale,
+      );
         notices.push(
           fi
             ? `Viimeisin säähavainto: ${timestamp}. Päivitykset ovat viivästyneet.`
@@ -222,7 +217,11 @@ export function measurementNotices({
       );
 
     if (Number.isFinite(latest) && referenceMs - latest > WATER_DELAY_MS) {
-      const timestamp = datedClock.format(latest);
+      const timestamp = formatAvailabilityTimestamp(
+        new Date(latest),
+        timeZone,
+        locale,
+      );
       notices.push(
         fi
           ? `Viimeisin veden lämpötilahavainto: ${timestamp}. Päivitykset ovat viivästyneet.`

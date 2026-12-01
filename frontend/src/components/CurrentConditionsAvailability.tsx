@@ -2,7 +2,7 @@ import type {
   CurrentReading,
   prepareCurrentConditions,
 } from "@/lib/current-conditions";
-import { formatLocalDate, localDateKey } from "@/lib/date";
+import { formatAvailabilityTimestamp } from "@/lib/date";
 import {
   formatCurrentConditionsTime,
 } from "@/lib/current-conditions-time";
@@ -64,13 +64,7 @@ export default function CurrentConditionsAvailability({
   const notices: string[] = [];
 
   function timestamp(value: string | number): string {
-    const instant = new Date(value);
-    const time = formatCurrentConditionsTime(instant, timeZone, locale);
-
-    return localDateKey(instant, timeZone) ===
-      localDateKey(new Date(nowMs), timeZone)
-      ? time
-      : `${formatLocalDate(instant, timeZone, locale)} · ${time}`;
+    return formatAvailabilityTimestamp(new Date(value), timeZone, locale);
   }
 
   function observationNotice(label: string, reading: CurrentReading) {
@@ -82,9 +76,15 @@ export default function CurrentConditionsAvailability({
     if (!reading.stale && !reading.olderSample) return;
 
     const latest = reading.interval
-      ? `${t.latestInterval}: ${timestamp(reading.interval.start)}–${timestamp(
-          reading.interval.end,
-        )}.`
+    ? `${t.latestInterval}: ${formatCurrentConditionsTime(
+        new Date(reading.interval.start),
+        timeZone,
+        locale,
+      )}–${formatCurrentConditionsTime(
+        new Date(reading.interval.end),
+        timeZone,
+        locale,
+      )}.`
       : reading.timestamp
         ? `${t.latestMeasurement}: ${timestamp(reading.timestamp)}.`
         : "";
@@ -106,10 +106,17 @@ export default function CurrentConditionsAvailability({
 
 // Rain describes a completed interval. Newer observations of other
 // measurements do not establish that a newer rainfall interval is due.
-observationNotice(labels.rain, {
+// Allow 15 minutes for the next hourly rainfall measurement to arrive.
+const rainReportingToleranceMs = 15 * 60_000;
+const rainIntervalEnd = current.rain.interval?.end;
+
+  observationNotice(labels.rain, {
   ...current.rain,
   olderSample: false,
-});
+  stale:
+    rainIntervalEnd !== undefined &&
+    nowMs - rainIntervalEnd > 3_600_000 + rainReportingToleranceMs,
+  });
   }
 
   if (current.water.status === "error") {
