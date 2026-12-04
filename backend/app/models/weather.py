@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class WeatherForecast(BaseModel):
@@ -19,6 +19,8 @@ class WeatherForecast(BaseModel):
     cloudiness: float
 
     source: Literal["fmi_edited", "ecmwf", "harmonie"]
+    forecast_latitude: float | None = Field(default=None, exclude=True)
+    forecast_longitude: float | None = Field(default=None, exclude=True)
 
 
 class WeatherResponse(BaseModel):

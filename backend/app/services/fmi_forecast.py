@@ -172,6 +172,8 @@ def parse_forecast(
             WeatherForecast(
                 timestamp=timestamp,
                 source=source,
+                forecast_latitude=position[0],
+                forecast_longitude=position[1],
                 **values,
             )
         )

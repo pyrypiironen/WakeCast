@@ -21,6 +21,8 @@ def save_forecast_snapshot(
             timestamp=forecast.timestamp,
             fetched_at=fetched_at,
             forecast_location=weather.forecast_location,
+            forecast_latitude=forecast.forecast_latitude,
+            forecast_longitude=forecast.forecast_longitude,
             temperature=forecast.temperature,
             wind_speed=forecast.wind_speed,
             wind_gust=forecast.wind_gust,
@@ -144,6 +146,8 @@ def get_latest_forecast_snapshot(
 
 
 FMI_CURRENT_HOUR_FALLBACK_MAX_AGE = timedelta(minutes=40)
+
+
 def get_recent_fmi_current_hour_fallback(
     db: Session,
     park_id: int,
@@ -169,8 +173,7 @@ def get_recent_fmi_current_hour_fallback(
             WeatherForecastDB.park_id == park_id,
             WeatherForecastDB.timestamp == current_hour,
             WeatherForecastDB.source.in_(fmi_sources),
-            WeatherForecastDB.fetched_at
-            >= now - FMI_CURRENT_HOUR_FALLBACK_MAX_AGE,
+            WeatherForecastDB.fetched_at >= now - FMI_CURRENT_HOUR_FALLBACK_MAX_AGE,
             WeatherForecastDB.fetched_at <= now,
         )
         .order_by(
@@ -179,7 +182,6 @@ def get_recent_fmi_current_hour_fallback(
         )
         .first()
     )
-
 
 
 def get_recent_ecmwf_fallback(

@@ -67,6 +67,8 @@ def test_optional_precipitation_probability(required_fields, probability):
     assert forecast.wind_speed == 4.0
     assert forecast.cloudiness == 50.0
     assert forecast.source == "fmi_edited"
+    assert forecast.forecast_latitude == 60.16905
+    assert forecast.forecast_longitude == 24.833173
 
 
 def test_missing_required_field_rejects_response(required_fields):

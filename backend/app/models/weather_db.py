@@ -28,6 +28,8 @@ class WeatherForecastDB(Base):
     )
 
     forecast_location: Mapped[str] = mapped_column(String(100))
+    forecast_latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    forecast_longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     temperature: Mapped[float] = mapped_column(Float)
     wind_speed: Mapped[float] = mapped_column(Float)
     wind_gust: Mapped[float] = mapped_column(Float)
@@ -51,6 +53,8 @@ class WeatherStationDB(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
 
     name: Mapped[str] = mapped_column(String(100))
+    latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     region: Mapped[str] = mapped_column(
         String(100),
         index=True,

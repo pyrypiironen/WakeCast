@@ -243,6 +243,15 @@ def test_supported_populated_upgrade_preserves_data_and_constraints(migration_db
         if name == "weather_observations":
             expected[0].pop("water_temperature")
 
+        if name == "weather_stations":
+            expected[0].update(latitude=None, longitude=None)
+
+        if name == "weather_forecasts":
+            expected[0].update(
+                forecast_latitude=None,
+                forecast_longitude=None,
+            )
+
         assert actual == expected
 
     assert rows(connection, "water_temperature_observations") == water_before
