@@ -7,6 +7,9 @@ from sqlalchemy.orm import Session
 from app.models.weather import WeatherObservationResponse, WeatherResponse
 from app.models.weather_db import WeatherForecastDB, WeatherObservationDB
 
+from app.models.park_db import ParkDB
+from app.services.geo import distance_km
+
 
 def save_forecast_snapshot(
     db: Session,
@@ -37,6 +40,28 @@ def save_forecast_snapshot(
     ]
 
     db.add_all(rows)
+    park = db.get(ParkDB, park_id)
+    if park is not None:
+        for row in rows:
+            if row.source not in ("fmi_edited", "harmonie"):
+                continue
+
+            location = row.forecast_location.strip()
+            if not location or location.casefold() == "unknown":
+                continue
+
+            if distance_km(
+                park.latitude,
+                park.longitude,
+                row.forecast_latitude,
+                row.forecast_longitude,
+            ) is None:
+                continue
+
+            park.fmi_forecast_location = location
+            park.fmi_forecast_latitude = row.forecast_latitude
+            park.fmi_forecast_longitude = row.forecast_longitude
+            break
     db.commit()
 
     return len(rows)

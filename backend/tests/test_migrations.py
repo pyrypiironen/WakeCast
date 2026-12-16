@@ -235,6 +235,9 @@ def test_supported_populated_upgrade_preserves_data_and_constraints(migration_db
                 observation_station_id=1,
                 water_temperature_station_id=1,
                 website_url_fi=None,
+                fmi_forecast_location=None,
+                fmi_forecast_latitude=None,
+                fmi_forecast_longitude=None,
             )
 
         if name == "cables":

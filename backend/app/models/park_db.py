@@ -26,6 +26,10 @@ class ParkDB(Base):
     latitude: Mapped[float] = mapped_column(Float)
     longitude: Mapped[float] = mapped_column(Float)
 
+    fmi_forecast_location: Mapped[str | None] = mapped_column(String(100))
+    fmi_forecast_latitude: Mapped[float | None] = mapped_column(Float)
+    fmi_forecast_longitude: Mapped[float | None] = mapped_column(Float)
+
     water_type: Mapped[str] = mapped_column(String(20))
 
     website_url: Mapped[str] = mapped_column(String(500))

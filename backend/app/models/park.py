@@ -30,3 +30,11 @@ class Park(BaseModel):
     is_active: bool = True
 
     cables: list[Cable]
+
+class FmiForecastPoint(BaseModel):
+    location: str
+    distance_km: float
+
+
+class ParkDetail(Park):
+    fmi_forecast_point: FmiForecastPoint | None = None

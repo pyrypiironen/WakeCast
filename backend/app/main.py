@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies import get_park_or_404
-from app.models.park import Park
+from app.models.park import FmiForecastPoint, Park, ParkDetail
 from app.models.park_db import ParkDB
 from app.models.water_temperature import ParkWaterTemperatureResponse
 from app.models.weather import (
@@ -96,11 +96,26 @@ def get_parks(db: Session = Depends(get_db)):
     return db.query(ParkDB).all()
 
 
-@app.get("/api/parks/{slug}", response_model=Park)
+@app.get("/api/parks/{slug}", response_model=ParkDetail)
 def get_park(
     park: ParkDB = Depends(get_park_or_404),
 ):
-    return park
+    detail = ParkDetail.model_validate(park, from_attributes=True)
+    location = park.fmi_forecast_location
+    distance = distance_km(
+        park.latitude,
+        park.longitude,
+        park.fmi_forecast_latitude,
+        park.fmi_forecast_longitude,
+    )
+
+    if location and distance is not None:
+        detail.fmi_forecast_point = FmiForecastPoint(
+            location=location,
+            distance_km=distance,
+        )
+
+    return detail
 
 
 @app.get(
