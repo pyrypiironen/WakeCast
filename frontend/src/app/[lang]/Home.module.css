@@ -1,0 +1,74 @@
+.home {
+  width: min(100%, 52rem);
+  margin-inline: auto;
+}
+
+.intro {
+  margin-block-start: 0.5rem;
+  color: var(--color-muted);
+}
+
+.parkList {
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-surface-soft);
+}
+
+.parkList li + li {
+  border-block-start: 1px solid var(--color-border);
+}
+
+.parkLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 4rem;
+  padding: 0.75rem 1rem;
+  background: light-dark(#e1f1fc, #213542);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.parkList li:nth-child(even) .parkLink {
+  background: var(--color-surface-soft);
+}
+
+.parkList li:first-child .parkLink {
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+}
+
+.parkList li:last-child .parkLink {
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+}
+
+.parkList li:first-child,
+.parkList li:last-child {
+  border-radius: inherit;
+}
+
+.parkList .parkLink:hover,
+.parkList .parkLink:focus-visible {
+  background: var(--color-surface-hover);
+}
+
+.parkLink:focus-visible {
+  outline-offset: -3px;
+}
+
+.city {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+.chevron {
+  flex-shrink: 0;
+  color: var(--color-primary);
+  font-size: 1.5rem;
+  line-height: 1;
+}

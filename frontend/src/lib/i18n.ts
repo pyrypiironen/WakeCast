@@ -15,6 +15,8 @@ export const translations = {
     skipToContent: "Skip to content",
     homeLabel: "WakeCast home",
     description: "Wakeboarding weather conditions and forecasts",
+    homeTitle: "Wakeboarding weather in Finland",
+    homeIntro: "Local weather and forecasts for Finnish wake parks.",
     parksUnavailable:
       "Wakeparks are currently unavailable. Please try again later.",
     noParks: "No wakeparks available.",
@@ -138,6 +140,8 @@ export const translations = {
     skipToContent: "Siirry sisältöön",
     homeLabel: "WakeCast – etusivu",
     description: "Wakeboarding-sää ja ennusteet",
+    homeTitle: "Wakeboarding-sää Suomessa",
+    homeIntro: "Paikalliset säähavainnot ja ennusteet Suomen wakeparkkeihin.",
     parksUnavailable:
       "Wakeparkkeja ei voida juuri nyt hakea. Yritä myöhemmin uudelleen.",
     noParks: "Ei saatavilla olevia wakeparkkeja.",
