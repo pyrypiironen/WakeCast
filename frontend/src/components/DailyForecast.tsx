@@ -1,5 +1,6 @@
 import { loadDailyWeather } from "@/lib/daily-weather";
 import type { Locale } from "@/lib/i18n";
+import type { FmiForecastPoint } from "@/types/park";
 import DailyForecastView from "./DailyForecastView";
 
 interface DailyForecastProps {
@@ -7,6 +8,7 @@ interface DailyForecastProps {
   locale: Locale;
   timeZone: string;
   includeCurrentConditions?: boolean;
+  fmiForecastPoint?: FmiForecastPoint | null;
 }
 
 export default async function DailyForecast({
@@ -14,6 +16,7 @@ export default async function DailyForecast({
   locale,
   timeZone,
   includeCurrentConditions = false,
+  fmiForecastPoint,
 }: DailyForecastProps) {
   const data = await loadDailyWeather(slug, timeZone);
 
@@ -24,6 +27,7 @@ export default async function DailyForecast({
       timeZone={timeZone}
       data={data}
       includeCurrentConditions={includeCurrentConditions}
+      fmiForecastPoint={fmiForecastPoint}
     />
   );
 }

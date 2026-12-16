@@ -11,6 +11,7 @@ import parkStyles from "./ParkDetails.module.css";
 import type { DailyWeatherData } from "@/lib/daily-weather";
 import styles from "./DailyForecast.module.css";
 import { defaultChartWindow, type ChartWindow } from "@/lib/chart-window";
+import type { FmiForecastPoint } from "@/types/park";
 
 interface DailyForecastViewProps {
   slug: string;
@@ -18,6 +19,7 @@ interface DailyForecastViewProps {
   timeZone: string;
   data: DailyWeatherData;
   includeCurrentConditions?: boolean;
+  fmiForecastPoint?: FmiForecastPoint | null;
 }
 
 const REFRESH_INTERVAL_MS = 60_000;
@@ -28,6 +30,7 @@ export default function DailyForecastView({
   timeZone,
   data,
   includeCurrentConditions = false,
+  fmiForecastPoint,
 }: DailyForecastViewProps) {
 
 const [liveData, setLiveData] = useState(data);
@@ -613,6 +616,7 @@ const freshnessLabel =
           locale={locale}
           timeZone={timeZone}
           refreshFailed={refreshFailed}
+          fmiForecastPoint={fmiForecastPoint}
         />
       </section>
       <section

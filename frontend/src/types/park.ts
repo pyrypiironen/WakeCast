@@ -4,6 +4,11 @@ export interface Cable {
   booking_url_fi: string | null;
 }
 
+export interface FmiForecastPoint {
+  location: string;
+  distance_km: number;
+}
+
 export interface Park {
   id: number;
   name: string;
@@ -18,4 +23,5 @@ export interface Park {
   timezone: string;
   is_active: boolean;
   cables: Cable[];
+  fmi_forecast_point?: FmiForecastPoint | null;
 }

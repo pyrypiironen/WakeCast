@@ -17,6 +17,7 @@ import { weatherStationDisplayName } from "@/lib/station-display-name";
 import styles from "./CurrentConditions.module.css"
 import CurrentConditionsSources from "./CurrentConditionsSources";
 import CurrentConditionsAvailability from "./CurrentConditionsAvailability";
+import type { FmiForecastPoint } from "@/types/park"
 
 interface CurrentConditionsProps {
   data: DailyWeatherData;
@@ -24,6 +25,7 @@ interface CurrentConditionsProps {
   locale: Locale;
   timeZone: string;
   refreshFailed?: boolean;
+  fmiForecastPoint?: FmiForecastPoint | null;
 }
 
 function formatDistance(
@@ -55,13 +57,25 @@ function formatDistance(
   return `${kilometers} km`;
 }
 
-export default function CurrentConditions({ data, nowMs, locale, timeZone, refreshFailed = false }: CurrentConditionsProps) {
+export default function CurrentConditions({
+  data,
+  nowMs,
+  locale,
+  timeZone,
+  refreshFailed = false,
+  fmiForecastPoint,
+}: CurrentConditionsProps) {
   // Keep the Simple rendering code available for possible future use.
-  const view = "detailed";  
+  const view = "detailed";
   const waterSourceNoteId = useId();
   const t = translations[locale].currentConditions;
-  const current = useMemo(() => prepareCurrentConditions(data, new Date(nowMs), timeZone), [data, nowMs, timeZone]);
-    const weatherStation =
+
+  const current = useMemo(
+    () => prepareCurrentConditions(data, new Date(nowMs), timeZone),
+    [data, nowMs, timeZone],
+  );
+
+  const weatherStation =
     data.observations.status === "ok"
       ? weatherStationDisplayName(data.observations.data) || t.unavailable
       : t.unavailable;
@@ -72,21 +86,19 @@ export default function CurrentConditions({ data, nowMs, locale, timeZone, refre
       : t.unavailable;
 
   const forecastLocation =
-    data.forecasts.status === "ok"
+    fmiForecastPoint?.location ??
+    (data.forecasts.status === "ok"
       ? data.forecasts.data.forecast_location.trim() || t.unavailable
-      : t.unavailable;
+      : t.unavailable);
 
-      const observationDistance = formatDistance(
+  const observationDistance = formatDistance(
     data.observations.status === "ok"
       ? data.observations.data.distance_km
       : null,
     locale,
   );
 
-  const forecastDistance = formatDistance(
-    current.forecast?.distance_km,
-    locale,
-  );
+  const forecastDistance = formatDistance(fmiForecastPoint?.distance_km, locale);
 
   const waterDistance = formatDistance(
     data.water.status === "ok" ? data.water.data.distance_km : null,

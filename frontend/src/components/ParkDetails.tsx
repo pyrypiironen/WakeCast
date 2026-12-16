@@ -23,6 +23,7 @@ export default function ParkDetails({
       <div className={styles.weather}>
         <DailyForecast
           slug={park.slug}
+          fmiForecastPoint={park.fmi_forecast_point}
           locale={locale}
           timeZone={park.timezone}
           includeCurrentConditions
