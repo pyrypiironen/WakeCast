@@ -26,6 +26,35 @@ interface CurrentConditionsProps {
   refreshFailed?: boolean;
 }
 
+function formatDistance(
+  distanceKm: number | null | undefined,
+  locale: Locale,
+): string {
+  if (distanceKm == null || !Number.isFinite(distanceKm) || distanceKm < 0) {
+    return "";
+  }
+
+  if (distanceKm < 0.001) {
+    return locale === "fi" ? "0 metriä" : "0 meters";
+  }
+
+  const language = locale === "fi" ? "fi-FI" : "en-GB";
+
+  if (distanceKm < 1) {
+    const meters = new Intl.NumberFormat(language).format(
+      Math.round(distanceKm * 1000),
+    );
+    return `${meters} m`;
+  }
+
+  const kilometers = new Intl.NumberFormat(language, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(distanceKm);
+
+  return `${kilometers} km`;
+}
+
 export default function CurrentConditions({ data, nowMs, locale, timeZone, refreshFailed = false }: CurrentConditionsProps) {
   // Keep the Simple rendering code available for possible future use.
   const view = "detailed";  
@@ -46,6 +75,23 @@ export default function CurrentConditions({ data, nowMs, locale, timeZone, refre
     data.forecasts.status === "ok"
       ? data.forecasts.data.forecast_location.trim() || t.unavailable
       : t.unavailable;
+
+      const observationDistance = formatDistance(
+    data.observations.status === "ok"
+      ? data.observations.data.distance_km
+      : null,
+    locale,
+  );
+
+  const forecastDistance = formatDistance(
+    current.forecast?.distance_km,
+    locale,
+  );
+
+  const waterDistance = formatDistance(
+    data.water.status === "ok" ? data.water.data.distance_km : null,
+    locale,
+  );
 
   const forecastStart = current.forecast
     ? Date.parse(current.forecast.timestamp)
@@ -140,32 +186,32 @@ export default function CurrentConditions({ data, nowMs, locale, timeZone, refre
                     <span className={styles.srOnly}>{t.measurement}</span>
                   </th>
 
-                  <th scope="col">
-                    {t.observations}
-                    <span className={styles.columnMeta}>
-                      {weatherStation}
+                 <th scope="col">
+                  {t.observations}
+                  <span className={styles.columnMeta}>{weatherStation}</span>
+                  {observationDistance && (
+                    <span className={styles.columnMeta} style={{ whiteSpace: "nowrap" }}>
+                      {observationDistance}
                     </span>
-                    <span
-                      className={styles.columnMeta}
-                      data-observation-range=""
-                    >
-                      {observationTimeLabel}
-                    </span>
-                  </th>
+                  )}
+                  <span className={styles.columnMeta} data-observation-range="">
+                    {observationTimeLabel}
+                  </span>
+                </th>
 
                   <th scope="col">
                     {t.forecastForNow}
-                    <span
-                      className={styles.columnMeta}
-                      title={t.forecastLocation}
-                    >
+                    <span className={styles.columnMeta} title={t.forecastLocation}>
                       {forecastLocation}
                     </span>
+                    {forecastDistance && (
+                      <span className={styles.columnMeta} style={{ whiteSpace: "nowrap" }}>
+                        {forecastDistance}
+                      </span>
+                    )}
                     <span className={styles.columnMeta}>
                       {current.forecast ? (
-                        <time dateTime={current.forecast.timestamp}>
-                          {forecastInterval}
-                        </time>
+                        <time dateTime={current.forecast.timestamp}>{forecastInterval}</time>
                       ) : (
                         forecastInterval
                       )}
@@ -293,6 +339,7 @@ export default function CurrentConditions({ data, nowMs, locale, timeZone, refre
           {view === "detailed" && (
           <p id={waterSourceNoteId} className={styles.waterSourceNote}>
           * {waterStation}
+          {waterDistance && ` — ${waterDistance.replace(/ (km|m)$/, "$1")} —`}
           {current.water.value !== null && current.water.timestamp && (
             <>
               {" "}

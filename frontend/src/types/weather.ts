@@ -12,6 +12,7 @@ export interface WeatherForecast {
   precipitation_probability: number | null;
   cloudiness: number;
   source: ForecastSource;
+  distance_km?: number | null;
 }
 
 export interface ParkWeatherResponse {
@@ -42,6 +43,7 @@ export interface ParkWeatherObservationHistoryResponse {
   source: string;
   source_station_id: number;
   timezone: string;
+  distance_km?: number | null;
   observations: WeatherObservationHistoryPoint[];
 }
 
@@ -66,6 +68,7 @@ export interface ParkWaterTemperatureResponse
 
 export interface ParkWaterTemperatureHistoryResponse extends WaterTemperatureStation {
   timezone: string;
+  distance_km?: number | null;
   observations: WaterTemperatureHistoryPoint[];
   preceding_observation: WaterTemperatureHistoryPoint | null;
 }

@@ -39,6 +39,7 @@ class ParkWaterTemperatureResponse(BaseModel):
 
     latitude: float
     longitude: float
+    distance_km: float | None = None
 
     timestamp: AwareDatetime
     fetched_at: AwareDatetime

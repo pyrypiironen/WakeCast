@@ -33,6 +33,7 @@ from app.services.weather_storage import (
     is_forecast_snapshot_fresh,
     get_recent_fmi_current_hour_fallback,
 )
+from app.services.geo import distance_km
 
 logger = logging.getLogger(__name__)
 
@@ -194,6 +195,16 @@ def get_park_weather(
             precipitation_probability=row.precipitation_probability,
             cloudiness=row.cloudiness,
             source=row.source,
+            distance_km=(
+                distance_km(
+                    park.latitude,
+                    park.longitude,
+                    row.forecast_latitude,
+                    row.forecast_longitude,
+                )
+                if row.source in ("fmi_edited", "harmonie")
+                else None
+            ),
         )
 
         provider_key = (
@@ -315,6 +326,12 @@ def get_park_water_temperature(
         observation_location=station.name,
         latitude=station.latitude,
         longitude=station.longitude,
+        distance_km=distance_km(
+            park.latitude,
+            park.longitude,
+            station.latitude,
+            station.longitude,
+        ),
         timestamp=latest.timestamp,
         fetched_at=latest.fetched_at,
         water_temperature=latest.water_temperature,

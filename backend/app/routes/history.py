@@ -16,6 +16,7 @@ from app.models.history import (
 from app.models.park_db import ParkDB
 from app.models.water_temperature_db import WaterTemperatureObservationDB
 from app.models.weather_db import WeatherObservationDB
+from app.services.geo import distance_km
 
 router = APIRouter()
 
@@ -83,6 +84,12 @@ def get_park_weather_observation_history(
         source=station.source,
         source_station_id=station.source_station_id,
         timezone=park.timezone,
+        distance_km=distance_km(
+            park.latitude,
+            park.longitude,
+            station.latitude,
+            station.longitude,
+        ),
         observations=[
             WeatherObservationHistoryPoint(
                 timestamp=row.timestamp,
@@ -160,6 +167,12 @@ def get_park_water_temperature_history(
         latitude=station.latitude,
         longitude=station.longitude,
         timezone=park.timezone,
+        distance_km=distance_km(
+            park.latitude,
+            park.longitude,
+            station.latitude,
+            station.longitude,
+        ),
         observations=[
             WaterTemperatureHistoryPoint(
                 timestamp=row.timestamp,

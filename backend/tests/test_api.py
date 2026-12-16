@@ -594,7 +594,9 @@ def test_provider_failure_refresh_storage_and_api(
         park_id=park_id,
         fetched_at=previous_fetched_at,
         forecast_location="Provider Fallback Park",
-        **point("fmi_edited", timestamp, 4.0).model_dump(),
+        **point("fmi_edited", timestamp, 4.0).model_dump(
+            exclude={"distance_km"},
+        ),
     )
     db.add(previous)
     db.flush()

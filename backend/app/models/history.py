@@ -23,6 +23,7 @@ class ParkWeatherObservationHistoryResponse(BaseModel):
     source: str
     source_station_id: int
     timezone: str
+    distance_km: float | None = None
     observations: list[WeatherObservationHistoryPoint]
 
 
@@ -41,5 +42,6 @@ class ParkWaterTemperatureHistoryResponse(BaseModel):
     latitude: float
     longitude: float
     timezone: str
+    distance_km: float | None = None
     observations: list[WaterTemperatureHistoryPoint]
     preceding_observation: WaterTemperatureHistoryPoint | None = None

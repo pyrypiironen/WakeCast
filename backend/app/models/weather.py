@@ -21,6 +21,7 @@ class WeatherForecast(BaseModel):
     source: Literal["fmi_edited", "ecmwf", "harmonie"]
     forecast_latitude: float | None = Field(default=None, exclude=True)
     forecast_longitude: float | None = Field(default=None, exclude=True)
+    distance_km: float | None = None
 
 
 class WeatherResponse(BaseModel):
