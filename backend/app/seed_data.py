@@ -9,7 +9,7 @@ WEATHER_STATIONS = {
         "is_active": True,
     },
     "espoo-tapiola": {
-        "name": "Espoo Tapiola",
+        "name": "Tapiola",
         "latitude": 60.17797,
         "longitude": 24.78743,
         "region": "espoo",
@@ -18,7 +18,7 @@ WEATHER_STATIONS = {
         "is_active": True,
     },
     "puolanka-paljakka": {
-        "name": "Puolanka Paljakka",
+        "name": "Paljakka",
         "latitude": 64.66392,
         "longitude": 28.05670,
         "region": "kainuu",
@@ -59,7 +59,7 @@ PARKS = [
         "website_url": "https://shop.laguuniin.fi/en_US/locations/keilaniemi-espoo",
         "timezone": "Europe/Helsinki",
         "is_active": True,
-        "observation_station_key": "helsinki-kaisaniemi",
+        "observation_station_key": "espoo-tapiola",
         "water_temperature_station_key": "lauttasaari-mattolaituri",
         "cables": [
             {

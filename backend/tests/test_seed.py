@@ -64,7 +64,10 @@ def test_repeated_seed_preserves_rows_and_ids(db, seed_config):
 
     assert len(park.cables) == 2
     assert {cable.name: cable.id for cable in park.cables} == original_cables
-    assert park.observation_station.source_station_id == 999990001
+    weather_stations, _, _ = seed_config
+    assert park.observation_station.source_station_id == (
+        weather_stations["espoo-tapiola"]["source_station_id"]
+    )
     assert park.water_temperature_station.source_station_id == "seed-test-water-sensor"
 
 
@@ -96,7 +99,8 @@ def test_seed_updates_details_and_preserves_extra_cables(db, seed_config):
             "booking_url": "https://example.com/new-cable",
         }
     )
-    weather_stations["helsinki-kaisaniemi"]["name"] = "Updated Weather Station"
+    weather_key = parks[0]["observation_station_key"]
+    weather_stations[weather_key]["name"] = "Updated Weather Station"
     water_stations["lauttasaari-mattolaituri"]["name"] = "Updated Water Station"
 
     seed.seed_records(db)
@@ -151,7 +155,7 @@ def test_four_parks_keep_station_assignments_after_reseeding(db, seed_config):
 
     expected = {
         "seed-test-park": (
-            "helsinki-kaisaniemi",
+            "espoo-tapiola",
             "lauttasaari-mattolaituri",
         ),
         "seed-test-ridenjoy": (
@@ -213,7 +217,7 @@ def test_four_parks_keep_station_assignments_after_reseeding(db, seed_config):
             )
 
     assert parks["seed-test-park"].observation_station_id == (
-        parks["seed-test-laguuni-hietsu"].observation_station_id
+        parks["seed-test-ridenjoy"].observation_station_id
     )
     assert parks["seed-test-park"].water_temperature_station_id == (
         parks["seed-test-ridenjoy"].water_temperature_station_id
