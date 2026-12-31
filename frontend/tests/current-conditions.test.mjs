@@ -754,7 +754,7 @@ test("Detailed water asterisk links to a visible API-driven explanation", async 
 
     const note = document.getElementById(noteId);
     assert.ok(note);
-        assert.equal(note.textContent, `* ${location} 18:32`);
+        assert.equal(note.textContent, `* ${location} — 18:32`);
 
     const sources = document.querySelector("[data-current-sources]");
     assert.equal(sources.previousElementSibling, note);

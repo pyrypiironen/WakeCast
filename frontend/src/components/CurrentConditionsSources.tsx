@@ -13,12 +13,16 @@ import {
 import { translations, type Locale } from "@/lib/i18n";
 import { sourceNames } from "./DailyWeatherAvailability";
 import styles from "./CurrentConditions.module.css";
+import type { DailyWeatherData } from "@/lib/daily-weather";
+import type { FmiForecastPoint } from "@/types/park";
 
 interface CurrentConditionsSourcesProps {
   current: ReturnType<typeof prepareCurrentConditions>;
   nowMs: number;
   locale: Locale;
   timeZone: string;
+  data: DailyWeatherData;
+  fmiForecastPoint?: FmiForecastPoint | null;
 }
 
 interface ObservationGroup {
@@ -27,13 +31,83 @@ interface ObservationGroup {
   reading: CurrentReading;
 }
 
+
+function formatDistance(
+  distanceKm: number | null | undefined,
+  locale: Locale,
+): string {
+  if (distanceKm == null || !Number.isFinite(distanceKm) || distanceKm < 0) {
+    return "";
+  }
+
+  if (distanceKm < 0.001) {
+    return locale === "fi" ? "0 metriä" : "0 meters";
+  }
+
+  const language = locale === "fi" ? "fi-FI" : "en-GB";
+  if (distanceKm < 1) {
+    const meters = new Intl.NumberFormat(language).format(
+      Math.round(distanceKm * 1000),
+    );
+    return `${meters} m`;
+  }
+
+  const kilometers = new Intl.NumberFormat(language, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(distanceKm);
+
+  return `${kilometers} km`;
+}
+
+
 export default function CurrentConditionsSources({
   current,
+  data,
+  fmiForecastPoint,
   nowMs,
   locale,
   timeZone,
 }: CurrentConditionsSourcesProps) {
   const t = translations[locale].currentConditions;
+
+  const observationStation =
+    data.observations.status === "ok" ? data.observations.data : null;
+  const waterStation = data.water.status === "ok" ? data.water.data : null;
+
+  function distanceSuffix(distanceKm: number | null | undefined) {
+    const distance = formatDistance(distanceKm, locale);
+    return distance ? ` — ${distance}` : "";
+  }
+
+  function isFmiForecast(source: string | null | undefined) {
+    return source === "fmi_edited" || source === "harmonie";
+  }
+
+  function forecastSourceLine(
+    source: string | null,
+    location: string | null,
+    distanceKm?: number | null,
+  ) {
+    if (!isFmiForecast(source)) return provider(source);
+
+    const pointLocation = fmiForecastPoint?.location ?? location;
+    const distance = distanceSuffix(fmiForecastPoint?.distance_km ?? distanceKm);
+
+    return `${provider(source)} — ${t.forecastLocation}: ${
+      pointLocation || t.unavailable
+    }${distance}`;
+  }
+
+  const rainForecastPoint =
+    data.forecasts.status === "ok"
+      ? data.forecasts.data.forecasts.find(
+          (point) =>
+            point.timestamp === current.rainForecast.timestamp &&
+            point.source === current.rainForecast.source,
+        )
+      : undefined;
+
   const groups = new Map<string, ObservationGroup>();
 
   for (const key of [
@@ -127,11 +201,12 @@ export default function CurrentConditionsSources({
         ) : (
           [...groups.entries()].map(([key, group]) => (
             <div key={key} data-source-fields={group.keys.join(" ")}>
-              <p>
-                {provider(group.reading.source)}
-                {" — "}
-                {group.reading.location || t.unavailable}
-              </p>
+                <p>
+                  {provider(group.reading.source)}
+                  {" — "}
+                  {observationStation?.station_name || t.unavailable}
+                  {distanceSuffix(observationStation?.distance_km)}
+                </p>
               <p className={styles.sourceMeta}>
                 {group.labels.join(", ")}
               </p>
@@ -160,6 +235,7 @@ export default function CurrentConditionsSources({
               {provider(current.water.source)}
               {" — "}
               {current.water.location || t.unavailable}
+              {distanceSuffix(waterStation?.distance_km)}
             </p>
             {timestamps(current.water)}
           </>
@@ -173,12 +249,13 @@ export default function CurrentConditionsSources({
 
         {current.forecast ? (
           <>
-            <p>
-              {provider(current.forecast.source)}
-              {" — "}
-              {t.forecastLocation}:{" "}
-              {current.probability.location || t.unavailable}
-            </p>
+              <p>
+                {forecastSourceLine(
+                  current.forecast.source,
+                  current.probability.location,
+                  current.forecast.distance_km,
+                )}
+              </p>
 
             <p className={styles.sourceMeta}>
               {t.retrieved}:{" "}
@@ -197,6 +274,9 @@ export default function CurrentConditionsSources({
         ) : (
           <p>{t.unavailable}</p>
         )}
+        {fmiForecastPoint && !isFmiForecast(current.forecast?.source) && (
+          <p>{forecastSourceLine("fmi_edited", fmiForecastPoint.location)}</p>
+        )}
       </div>
 
       <div
@@ -208,12 +288,13 @@ export default function CurrentConditionsSources({
         {current.rainForecast.timestamp &&
         current.rainForecast.interval ? (
           <>
-            <p>
-              {provider(current.rainForecast.source)}
-              {" — "}
-              {t.forecastLocation}:{" "}
-              {current.rainForecast.location || t.unavailable}
-            </p>
+              <p>
+                {forecastSourceLine(
+                  current.rainForecast.source,
+                  current.rainForecast.location,
+                  rainForecastPoint?.distance_km,
+                )}
+              </p>
 
             <p
               className={styles.sourceMeta}
