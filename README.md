@@ -1,151 +1,67 @@
-# WakeCast.fi
+# [WakeCast.fi](https://wakecast.fi/)
 
-Wakeboarding weather observations and forecasts.
+Local weather and forecasts for Finnish wake parks. WakeCast helps riders decide when and where to ride by putting wind speed, gusts, air and water temperatures, and rain in one place. The mobile-friendly site is available in English and Finnish and includes a fullscreen mode for the daily forecast chart.
 
-<br>
-
-The first web version will be published at https://wakecast.fi during the first two weeks of December 2026.
-
-The full version is planned for release before the 2027 wakeboarding season.
-
-<br>
-<br>
-
-## Local setup for testing current version before publishing
-
-The commands below are intended for macOS or Linux.
-
-### Prerequisites
-
-- Node.js and npm
-- Python — development has used Python 3.14
-- PostgreSQL running locally, with a user allowed to create databases
-- Git
-- An internet connection for weather data
+This is the first public release. WakeCast currently covers four Finnish wake parks. Planned additions include more wake parks, a wind direction visualizer, and lake water temperature data.
 
 <br>
 
-### 1. Download the project
+## What I built
 
-```bash
-git clone https://github.com/pyrypiironen/WakeCast.git
-cd WakeCast
-```
+I built WakeCast as a personal full-stack project, from collecting weather data and designing the database to building the charts and deploying the site. WakeCast brings weather observations and forecasts together while clearly showing which values were measured and which are predicted. In the daily chart, riders can choose which weather variables to display and switch to a full-screen view designed for phones.
 
-<br>
+The backend uses forecasts from the Finnish Meteorological Institute (FMI) where available and fills gaps and extends the forecast with ECMWF data from Open-Meteo. FMI also provides weather observations, and WakeCast uses UiRaS to provide water temperature readings where available. The site shows where the data came from and how fresh it is.
 
-### 2. Install backend dependencies
-
-```bash
-cd backend
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-```
+I deployed WakeCast on an Ubuntu server at Hetzner. Caddy handles HTTPS, and systemd runs the frontend and backend. I use a single backend worker so only one scheduler runs the weather updates.
 
 <br>
 
-### 3. Configure the database
+## Technology stack
 
-Create a local development database, replacing `YOUR_POSTGRES_USER` with your PostgreSQL username:
-
-```bash
-createdb -h localhost -U YOUR_POSTGRES_USER wakecast
-```
-
-Copy the backend environment template:
-
-```bash
-cp .env.example .env
-```
-
-Edit `backend/.env` and configure the connection:
-
-```dotenv
-DATABASE_URL=postgresql+psycopg://YOUR_POSTGRES_USER@localhost/wakecast
-TEST_DATABASE_URL=postgresql+psycopg://YOUR_POSTGRES_USER@localhost/wakecast_test
-WEATHER_REFRESH_API_KEY=
-```
-
-If PostgreSQL requires a password, use this connection format:
-
-```dotenv
-DATABASE_URL=postgresql+psycopg://YOUR_POSTGRES_USER:YOUR_PASSWORD@localhost/wakecast
-```
-
-URL-encode special characters in credentials used in the connection URL.
-
-The `wakecast_test` database is only needed for backend tests and must remain separate from the development database.
-
-Leave `WEATHER_REFRESH_API_KEY` empty to disable the protected manual-refresh endpoint. Automatic weather collection does not require this key.
-
-Do not commit your `.env` file or credentials.
+| Area | Technologies |
+| --- | --- |
+| Frontend | TypeScript, JavaScript, React, Next.js, CSS Modules |
+| Backend | Python, FastAPI, SQLAlchemy, APScheduler |
+| Database | PostgreSQL, SQL, Alembic |
+| Testing | pytest, Node.js test runner |
+| Deployment | Hetzner, Ubuntu Linux, Caddy, systemd |
 
 <br>
 
-### 4. Initialize the local database
+## Run locally
 
-From `backend/`, with the virtual environment active:
+You’ll need Python 3.14, Node.js 24 with npm, and a running PostgreSQL instance.
 
-```bash
-python -m alembic upgrade head
-python -m app.seed
-```
+1. From the repository root, create a local PostgreSQL database named `wakecast`. Then set up the backend:
 
-These commands create the database schema and populate the park, cable and measurement-station configuration.
+   ```bash
+   cd backend
+   python3.14 -m venv .venv
+   source .venv/bin/activate
+   python -m pip install -r requirements.txt
+   cp .env.example .env
+   ```
 
-<br>
+   Edit `backend/.env` and set `DATABASE_URL` to your local PostgreSQL connection. Leave `WEATHER_REFRESH_API_KEY` empty unless you need the manual refresh endpoint. Then run:
 
-### 5. Start the backend
+   ```bash
+   python -m alembic upgrade head
+   python -m app.seed
+   python -m uvicorn app.main:app --reload
+   ```
 
-```bash
-python -m uvicorn app.main:app --reload
-```
+2. In a second terminal, from the repository root:
 
-Keep this terminal running.
+   ```bash
+   cd frontend
+   npm ci
+   printf '%s\n' 'WAKECAST_API_URL=http://127.0.0.1:8000' > .env.local
+   npm run dev
+   ```
 
-Check the API:
+Open [the local homepage](http://localhost:3000/en) or [the API docs](http://127.0.0.1:8000/docs). The first weather refresh can take a moment, and a new database may have limited observation history.
 
-- Health: http://127.0.0.1:8000/health
-- API documentation: http://127.0.0.1:8000/docs
+## Run tests
 
-The backend starts weather collection automatically. Allow the initial requests to finish before checking the weather display. Historical data may initially be incomplete.
-
-<br>
-
-### 6. Configure and start the frontend
-
-Open another terminal. From the repository root:
-
-```bash
-cd frontend
-npm ci
-```
-
-Create `frontend/.env.local` containing:
-
-```dotenv
-WAKECAST_API_URL=http://127.0.0.1:8000
-```
-
-Start the frontend:
-
-```bash
-npm run dev
-```
-
-Keep both the frontend and backend terminals running.
-
-<br>
-
-<br>
-
-## Open the application
-
-There is no homepage yet. Open the **Laguuni Keilaniemi** page directly:
-
-- English: http://localhost:3000/en/parks/laguuni-keilis
-- Finnish: http://localhost:3000/fi/parks/laguuni-keilis
-
-<br>
-Missing or delayed provider data is reported in the interface.
+- **Backend:** In `backend/`, install `requirements-dev.txt` in the virtual environment, create a separate PostgreSQL database named `wakecast_test`, and set `TEST_DATABASE_URL` in `.env`. Run `python -m pytest -v -ra`.
+- **Frontend:** In `frontend/`, run `npm test`. Use `npm run build` to check the production build.
